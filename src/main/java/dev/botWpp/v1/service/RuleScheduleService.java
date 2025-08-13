@@ -5,6 +5,10 @@ import dev.botWpp.v1.repository.RuleScheduleRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.Optional;
+
 /**
  * Service class for managing RuleSchedule entities.
  */
@@ -73,5 +77,33 @@ public class RuleScheduleService {
     public RuleSchedule getRuleScheduleById(Long id) {
         return ruleScheduleRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("RuleSchedule not found with id: " + id));
+    }
+
+    /**
+     * Return the car limit for the current day of the week, based on scheduling rules
+     * @return the car limit for today
+     */
+    public int getLimitCarForToday() {
+        DayOfWeek today = LocalDate.now().getDayOfWeek();
+        return getLimitCarForDay(today);
+    }
+
+    /**
+     * Returns the car limit for a specific day of the week, based on the scheduling rules.
+     *
+     * @param dayOfWeek the DayOfWeek to check
+     * @return the car limit for the specified day
+     */
+    public int getLimitCarForDay(DayOfWeek dayOfWeek) {
+        Optional<RuleSchedule> rule;
+        if (dayOfWeek == DayOfWeek.SATURDAY) {
+            rule = ruleScheduleRepository.findByTypeDate("SATURDAY");
+            return rule.map(RuleSchedule::getLimitCarPerDay).orElse(1);
+        } else if (dayOfWeek != DayOfWeek.SUNDAY) {
+            rule = ruleScheduleRepository.findByTypeDate("WEEKDAY");
+            return rule.map(RuleSchedule::getLimitCarPerDay).orElse(2);
+        } else {
+            return 0;
+        }
     }
 }
